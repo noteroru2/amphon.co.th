@@ -26,8 +26,9 @@ jobs:
           npm view cross-spawn@7.1.0 version engines --json
           npm view ws@8.23.1 version engines --json
           npm view tar@8.0.5 version engines --json
-      - name: Generate lock only using npm (no install scripts)
-        run: npm install --package-lock-only --ignore-scripts --no-fund
+      - name: Verify committed lock matches original passed QA receipt (no regeneration)
+        run: |
+          echo '238fb61e98cd5271aa3da5dedd8cbcad899e0394959aa2c6936a4256dfc69c03  package-lock.json' | sha256sum --check
       - name: Verify all affected lock entries and emit generated lock receipt
         run: |
           node --input-type=module - <<'NODE'
@@ -53,11 +54,13 @@ jobs:
           console.log('AMPHON_LOCK_SHA256',createHash('sha256').update(buf).digest('hex'),buf.length,n)
           for(let i=0;i<n;i++)console.log('AMPHON_LOCK_CHUNK '+i+' '+b64.slice(i*10000,(i+1)*10000))
           NODE
-      - name: Install exact generated lock
-        run: npm ci --no-fund
+      - name: Install exact committed lock
+        run: |
+          npm ci --no-fund
+          git diff --exit-code -- package.json package-lock.json
       - name: Verify complete production artifact gates (NO UPLOAD)
         run: node scripts/cloudflare-rc-release-build.mjs
-      - name: Save generated lock evidence
+      - name: Save committed lock evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
