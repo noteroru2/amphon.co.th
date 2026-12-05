@@ -1,0 +1,109 @@
+name: PR90 exact artifact identity (NO DEPLOY)
+on:
+  push:
+    branches:
+      - qa/pr90-artifact-identity-20261205
+permissions:
+  contents: read
+concurrency:
+  group: pr90-exact-artifact-identity-20261205
+  cancel-in-progress: false
+jobs:
+  artifact-identity:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/pr90-artifact-identity-20261205'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      WRANGLER_SEND_METRICS: 'false'
+      EXPECTED_SOURCE_SHA: '51ee7e816afa66a88dd9bbb4d4a9f3fb36336fff'
+      EXPECTED_SOURCE_TREE: '634bf6ea29953e77d3df443642b2aea905d748a9'
+    steps:
+      - name: Checkout only the approved immutable source, not the QA branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 51ee7e816afa66a88dd9bbb4d4a9f3fb36336fff
+          persist-credentials: false
+      - name: Set up the same Node as approved CI
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - name: Build exact production artifact with existing no-deploy gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = "$EXPECTED_SOURCE_TREE"
+          unset GOOGLE_PLACES_API_KEY GOOGLE_PLACE_ID CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL
+          test ! -e .env
+          test ! -e .dev.vars
+          npm ci --no-fund
+          node scripts/cloudflare-rc-release-build.mjs
+          npx wrangler deploy --config dist/server/wrangler.production-upload.json --dry-run --outdir .cf-version-only-dryrun
+          git diff --exit-code
+      - name: Inventory every generated file and preserve raw bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-evidence
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, tarfile
+          root = pathlib.Path.cwd()
+          roots = ['dist/client', 'dist/server', '.cf-version-only-dryrun']
+          def digest(p):
+              h = hashlib.sha256()
+              with p.open('rb') as f:
+                  for block in iter(lambda: f.read(1024*1024), b''):
+                      h.update(block)
+              return h.hexdigest()
+          def guard(p):
+              assert not p.is_symlink(), f'Symlink forbidden: {p}'
+              assert not any(s == '.env' or s.startswith('.env.') or s == '.dev.vars' or s.startswith('.dev.vars.') or s.endswith(('.pem','.key')) for s in p.parts), f'Unexpected secret-shaped path: {p}'
+          manifest = {'schema':'AMPHON_PR90_ARTIFACT_IDENTITY_v1','source_sha':os.environ['EXPECTED_SOURCE_SHA'],'source_tree':os.environ['EXPECTED_SOURCE_TREE'],'qa_workflow_sha':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'live_places_api':'NOT_RUN','production_deploy':False,'groups':{}}
+          for name, paths in [('static-assets',[roots[0]]),('worker-and-dryrun',roots[1:])]:
+              entries = []
+              out = pathlib.Path('qa-evidence') / (name+'.tar.gz')
+              with tarfile.open(out,'w:gz',compresslevel=6) as tf:
+                  for path in paths:
+                      folder = pathlib.Path(path)
+                      assert folder.is_dir(), f'Missing {path}'
+                      for p in sorted(folder.rglob('*')):
+                          guard(p)
+                          if p.is_file():
+                              entries.append({'path':p.as_posix(),'bytes':p.stat().st_size,'sha256':digest(p)})
+                              tf.add(p,arcname=p.as_posix(),recursive=False)
+              assert entries
+              manifest['groups'][name]={'files':entries,'count':len(entries),'archive':out.name,'archive_sha256':digest(out),'archive_bytes':out.stat().st_size}
+          assert sum(f['path'].endswith('.html') for f in manifest['groups']['static-assets']['files']) == 1192
+          cfg=json.loads(pathlib.Path('dist/server/wrangler.production-upload.json').read_text())
+          assert cfg['name']=='amphon-co-th-production' and cfg['workers_dev'] is False and cfg['preview_urls'] is False
+          assert not any(cfg.get(k) for k in ('routes','route','triggers','custom_domains'))
+          assert not any(cfg.get(k) for k in ('vars',) if any('SECRET' in str(x).upper() or 'API_KEY' in str(x).upper() for x in (cfg.get(k) or {}))), 'Secret-like config vars forbidden'
+          p=pathlib.Path('qa-evidence/manifest.json')
+          p.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          print('PR90_ARTIFACT_IDENTITY '+json.dumps({'source_sha':manifest['source_sha'],'source_tree':manifest['source_tree'],'manifest_sha256':digest(p),'groups':{k:{x:v[x] for x in ('count','archive_sha256','archive_bytes')} for k,v in manifest['groups'].items()}}))
+          PY
+      - name: Preserve manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pr90-exact-artifact-manifest
+          path: qa-evidence/manifest.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Preserve raw worker and Wrangler dry-run bytes
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pr90-exact-worker-and-dryrun
+          path: qa-evidence/worker-and-dryrun.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Preserve raw public static asset bytes
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pr90-exact-static-assets
+          path: qa-evidence/static-assets.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error

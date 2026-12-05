@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "draft/seo-three-money-pages-20261203": false
+      "draft/seo-three-money-pages-20261203": false,
+      "qa/pr90-artifact-identity-20261205": false
     }
   },
   "buildCommand": "npm run build",
