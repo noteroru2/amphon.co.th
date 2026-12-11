@@ -1,0 +1,30 @@
+name: Real Purchase V2 Website QA (NO DEPLOY)
+on:
+  pull_request:
+    branches: [release/cloudflare-unified-astro7-20261118]
+    paths:
+      - 'src/data/real-purchase-evidence.json'
+      - 'src/lib/real-purchase-evidence.mjs'
+      - 'src/components/PurchaseEvidence*.astro'
+      - 'src/pages/ผลงานรับซื้อ/**'
+      - 'src/layouts/ServiceLayout.astro'
+      - 'src/layouts/ServiceAreaLayout.astro'
+      - 'scripts/real-purchase-evidence.test.mjs'
+      - '.github/workflows/real-purchase-v2-site-qa.yml'
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - run: node --test scripts/real-purchase-evidence.test.mjs
+      - run: npm ci --no-fund
+      - run: node scripts/cloudflare-rc-release-build.mjs

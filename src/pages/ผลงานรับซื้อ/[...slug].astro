@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PurchaseEvidenceGrid from '../../components/PurchaseEvidenceGrid.astro';
+import manifest from '../../data/real-purchase-evidence.json';
+import {validateManifest,galleryPaths} from '../../lib/real-purchase-evidence.mjs';
+import {absoluteUrl} from '../../lib/seo';
+export function getStaticPaths(){return galleryPaths(validateManifest(manifest));}
+const {cards}=Astro.props;
+---
+<BaseLayout title="ผลงานรับซื้อสินค้าไอทีจริง" description="ตัวอย่างการรับซื้อโน๊ตบุ๊คที่ตรวจรับและชำระเงินแล้ว พร้อมภาพสินค้าที่ได้รับอนุญาตให้เผยแพร่" canonical={absoluteUrl('/ผลงานรับซื้อ')} pageType="CollectionPage">
+  <div class="container">
+    <h1>ผลงานรับซื้อสินค้าไอทีจริง</h1>
+    <PurchaseEvidenceGrid cards={cards}/>
+    <p><a href="/บริการ/รับซื้อโน๊ตบุ๊ค">บริการรับซื้อโน๊ตบุ๊ค</a></p>
+  </div>
+</BaseLayout>

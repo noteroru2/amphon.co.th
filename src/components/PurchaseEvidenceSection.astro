@@ -1,0 +1,11 @@
+---
+import manifest from '../data/real-purchase-evidence.json';
+import {validateManifest,cardsForPage} from '../lib/real-purchase-evidence.mjs';
+import PurchaseEvidenceGrid from './PurchaseEvidenceGrid.astro';
+const {pagePath}=Astro.props;
+const cards=cardsForPage(validateManifest(manifest),pagePath);
+---
+{cards.length>0 && <>
+  <PurchaseEvidenceGrid cards={cards}/>
+  <p><a href="/ผลงานรับซื้อ">ดูผลงานรับซื้อทั้งหมด</a></p>
+</>}
