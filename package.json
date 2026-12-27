@@ -54,7 +54,8 @@
     "test:google-reviews": "node --test src/lib/google-places.test.ts src/lib/google-reviews-endpoint.test.ts src/lib/review-trust.test.ts",
     "test:analytics": "node --test src/lib/analytics-context.test.ts && node scripts/test-analytics-taxonomy.mjs",
     "postinstall": "node scripts/apply-picomatch-redos-guard.mjs",
-    "qa:picomatch-hardening": "node scripts/apply-picomatch-redos-guard.mjs --verify && node --test scripts/test-picomatch-redos-guard.mjs"
+    "qa:picomatch-hardening": "node scripts/apply-picomatch-redos-guard.mjs --verify && node --test scripts/test-picomatch-redos-guard.mjs",
+    "postvalidate:seo": "node scripts/test-rc83-build-deps.mjs && node scripts/test-rc83-local-preview.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
