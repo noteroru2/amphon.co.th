@@ -48,7 +48,8 @@ try {
   }
   assert.ok(ready, 'Local Cloudflare production-candidate Worker failed to start: '+logs.slice(-1400));
 
-  const pages = [
+  const focus="/บริการ/รับซื้อ-mac-mini", destination="/blog/imac-mac-mini-มือสอง-ขายอย่างไรให้ประเมินง่าย";
+  const pages = [focus,destination,
     '/', '/about', '/contact', '/บริการ/รับซื้อโน๊ตบุ๊ค',
     '/บริการ/รับซื้อคอมพิวเตอร์', '/บริการ/รับซื้อ-macbook',
     '/บริการ/รับซื้อคอมบริษัท', '/บริการ/รับเหมาประมูลอุปกรณ์ไอที',
@@ -56,6 +57,13 @@ try {
   ];
   for (const route of pages) {
     const r = await request(route);
+    if ([focus,destination,'/'].includes(route)) {
+      assert.equal((r.body.match(/<h1\b/gi)||[]).length,1,route);
+      const linkCount=Array.from(r.body.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([^<]+)<\/a>/gi)).filter(m=>decodeURI(new URL(m[1],host).pathname)===destination&&m[2].trim()==="วิธีเตรียมสเปกและรูปถ่ายของ Mac mini และ iMac ก่อนขาย").length;
+      assert.equal(linkCount,route===focus?1:0,route);
+      assert.equal(r.body.includes("หากกำลังเทียบ Mac mini มือสองสองเครื่องที่ใช้ชิปรุ่นเดียวกัน ให้ดูหน่วยความจำและความจุ SSD แยกกัน ระบุด้วยว่าราคาที่นำมาเทียบรวมจอหรืออุปกรณ์เสริมใดบ้าง ดู"),route===focus,route);
+      console.log('RC87 preview verified',route);
+    }
     report.routes.push({route, status:r.status, noindex:/noindex/i.test(r.robots)});
     if (r.status!==200) report.failed.push(route+' expected 200 got '+r.status);
     if (/noindex/i.test(r.robots)) report.failed.push(route+' has forbidden Production X-Robots-Tag noindex');
