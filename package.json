@@ -75,7 +75,11 @@
     "cross-spawn": "7.1.2",
     "ws": "8.23.1",
     "@mapbox/node-pre-gyp": {
-      "tar": "8.0.5"
+      "tar": "8.2.2"
+    },
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
     }
   }
 }
