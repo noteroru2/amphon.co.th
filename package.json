@@ -54,14 +54,15 @@
     "test:google-reviews": "node --test src/lib/google-places.test.ts src/lib/google-reviews-endpoint.test.ts src/lib/review-trust.test.ts",
     "test:analytics": "node --test src/lib/analytics-context.test.ts && node scripts/test-analytics-taxonomy.mjs",
     "postinstall": "node scripts/apply-picomatch-redos-guard.mjs",
-    "qa:picomatch-hardening": "node scripts/apply-picomatch-redos-guard.mjs --verify && node --test scripts/test-picomatch-redos-guard.mjs"
+    "qa:picomatch-hardening": "node scripts/apply-picomatch-redos-guard.mjs --verify && node --test scripts/test-picomatch-redos-guard.mjs",
+    "postvalidate:seo": "node scripts/test-rc83-build-deps.mjs && node scripts/test-rc83-local-preview.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
     "@astrojs/cloudflare": "14.4.7",
     "sharp": "0.35.5",
     "typescript": "^6.0.3",
-    "wrangler": "4.164.0",
+    "wrangler": "4.177.0",
     "@astrojs/vercel": "11.0.21",
     "@astrojs/sitemap": "^3.7.3",
     "@fontsource/sarabun": "^5.2.8",
@@ -71,6 +72,13 @@
   "overrides": {
     "@vercel/routing-utils": {
       "path-to-regexp": "6.3.0"
+    },
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "8.2.2"
     }
   }
 }
