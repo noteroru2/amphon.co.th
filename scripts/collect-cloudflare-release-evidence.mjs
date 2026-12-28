@@ -8,8 +8,11 @@ const root = 'dist/client';
 const xmls = fs.readdirSync(root).filter((n) => /^sitemap-\d+\.xml$/.test(n));
 assert.ok(xmls.length > 0, 'No sitemap generated');
 const urls = xmls.flatMap((name) => [...fs.readFileSync(path.join(root,name),'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
-assert.equal(urls.length, 1189, 'Sitemap URL count changed');
-assert.equal(new Set(urls).size, 1189, 'Sitemap has duplicates');
+const guide89 = 'https://amphon.co.th/guides/mac-mini-storage-check';
+assert.equal(urls.filter(u => u.replace(/\/$/, '') === guide89).length, 1, 'Expected the RC89 guide');
+assert.equal(urls.filter(u => u.replace(/\/$/, '') !== guide89).length, 1189);
+assert.equal(urls.length, 1190, 'Sitemap URL count changed');
+assert.equal(new Set(urls).size, 1190, 'Sitemap has duplicates');
 assert.ok(urls.every((url) => url === 'https://amphon.co.th' || url.startsWith('https://amphon.co.th/')), 'Unexpected sitemap host');
 
 const redirects = fs.readFileSync(path.join(root,'_redirects'),'utf8').split(/\r?\n/).filter((line) => line.startsWith('/'));
