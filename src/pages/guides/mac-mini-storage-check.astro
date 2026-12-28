@@ -26,6 +26,34 @@ export const prerender = true;
 <details><summary>เครื่องที่มี SSD มากกว่าจะได้ราคาสูงกว่าเสมอไหม</summary><p>ข้อมูลความจุอย่างเดียวไม่พอ ต้องเปรียบเทียบสภาพ การทำงาน และรายการที่ส่งมอบด้วย ตัวอย่างนี้ใช้เทียบข้อมูลก่อนขอประเมินเท่านั้น</p></details>
 <p>อ่านต่อ • <a href="/blog/imac-mac-mini-มือสอง-ขายอย่างไรให้ประเมินง่าย">วิธีเตรียมข้อมูล iMac และ Mac mini</a></p>
 </section>
+<p><a id="guide-line95" href="https://line.me/ti/p/~@webuy" rel="noopener noreferrer" style="display:inline-block;padding:12px 18px;background:#086447;color:white;border-radius:10px;font-weight:700">สอบถามสเปก Mac mini ทาง LINE</a></p>
+<script is:inline>
+(() => {
+  const button = document.getElementById('guide-line95');
+  if (!button || button.dataset.ready || location.origin !== 'https://amphon.co.th' ||
+      location.pathname !== '/guides/mac-mini-storage-check' || navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+  button.dataset.ready = '1';
+  const send = event => {
+    fetch('https://amphon-rc53-production.amphon-ai-ops-sandbox.workers.dev/v1/guide95/amphon', {
+      method: 'POST', credentials: 'omit', keepalive: true, redirect: 'error',
+      referrerPolicy: 'no-referrer', body: event + (matchMedia('(max-width: 767px)').matches ? ':small' : ':large')
+    }).catch(() => {});
+  };
+  let seen = false, clicked = false;
+  const view = () => {
+    if (!seen && document.visibilityState === 'visible') {
+      seen = true;
+      document.removeEventListener('visibilitychange', view);
+      send('view');
+    }
+  };
+  document.addEventListener('visibilitychange', view);
+  view();
+  button.addEventListener('click', e => {
+    if (e.isTrusted && !clicked) { clicked = true; view(); send('line'); }
+  });
+})();
+</script>
 </article>
 </BaseLayout>
 <style>
