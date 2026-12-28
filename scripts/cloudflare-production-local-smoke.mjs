@@ -48,7 +48,9 @@ try {
   }
   assert.ok(ready, 'Local Cloudflare production-candidate Worker failed to start: '+logs.slice(-1400));
 
-  const pages = [
+  const guide="/guides/mac-mini-storage-check",links=["/บริการ/รับซื้อ-mac-mini","/blog/mac-mini-m4-มือสอง"],site="https://amphon.co.th";
+links.push("/blog/imac-mac-mini-มือสอง-ขายอย่างไรให้ประเมินง่าย");
+  const pages = [guide,...links,
     '/', '/about', '/contact', '/บริการ/รับซื้อโน๊ตบุ๊ค',
     '/บริการ/รับซื้อคอมพิวเตอร์', '/บริการ/รับซื้อ-macbook',
     '/บริการ/รับซื้อคอมบริษัท', '/บริการ/รับเหมาประมูลอุปกรณ์ไอที',
@@ -56,6 +58,19 @@ try {
   ];
   for (const route of pages) {
     const r = await request(route);
+if([guide,'/',...links].includes(route)){
+ assert.equal(r.status,200,route);
+ assert.equal((r.body.match(/<h1\b/gi)||[]).length,1,route);
+ const canon=r.body.match(/<link\b[^>]*rel=["']canonical["'][^>]*>/i)?.[0].match(/href=["']([^"']+)["']/i)?.[1];
+ assert.equal(new URL(canon).href,new URL(site+route).href);
+ assert.doesNotMatch(r.body,/<meta\b[^>]*name=["'](?:robots|googlebot)["'][^>]*noindex/i);
+ const content=route===guide?r.body.match(/<article[^>]*seller-guide[^>]*>([\s\S]*?)<\/article>/i)?.[1]:r.body;
+ assert.ok(content,route);
+ const refs=[...content.matchAll(/<a\b[^>]*href=["']([^"']+)["']/gi)].map(m=>decodeURI(new URL(m[1],site).pathname));
+ if(route==='/')assert.equal(refs.filter(x=>x===guide).length,1);
+ if(route===guide){assert.equal((content.match(/<h2\b/gi)||[]).length,4);assert.ok(content.includes("เทียบ Mac mini ชิปเดียวกันสองเครื่อง")&&content.includes("เครื่องที่มี SSD มากกว่าจะได้ราคาสูงกว่าเสมอไหม"));for(const l of links)assert.equal(refs.filter(x=>x===l).length,1);assert.ok(r.body.includes("ขาย Mac mini มือสอง ดูความจุ SSD ตรงไหนเมื่อมีไดรฟ์ภายนอก"));}
+ console.log("RC92 Preview OK",route);
+ }
     report.routes.push({route, status:r.status, noindex:/noindex/i.test(r.robots)});
     if (r.status!==200) report.failed.push(route+' expected 200 got '+r.status);
     if (/noindex/i.test(r.robots)) report.failed.push(route+' has forbidden Production X-Robots-Tag noindex');
@@ -160,3 +175,4 @@ try {
   worker.stdout.destroy();
   worker.stderr.destroy();
 }
+
