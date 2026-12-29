@@ -1,0 +1,42 @@
+name: RC106 isolated guide preview
+on:
+  push:
+    branches: ['codex/rc106-qa-amphon']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: d9eb4326d2ec8877e9acacf65948896c09e50ad5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: echo '377880940e00d54c19351a746878872d5f7a6a42420bba6f3710949cb4804a68  src/pages/guides/mac-mini-storage-check.astro' | sha256sum --check
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Verify private HTTP preview
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync,existsSync } from 'node:fs';
+          import { createServer } from 'node:http';
+          const dir = ['dist/client','dist'].find(d=>existsSync(d+'/guides/mac-mini-storage-check/index.html'));
+          assert(dir);
+          const route='/guides/mac-mini-storage-check';
+          const html=readFileSync(dir+'/guides/mac-mini-storage-check/index.html');
+          const s=createServer((q,r)=>q.url===route?r.end(html):r.writeHead(404).end());
+          await new Promise(resolve=>s.listen(0,'127.0.0.1',resolve));
+          try{
+            const r=await fetch('http://127.0.0.1:'+s.address().port+route);
+            assert.equal(r.status,200);
+            const t=await r.text();
+            assert.equal(t.split('<h1').length,2);
+            for(const hint of ['<table','<details','<summary','rel="canonical"','https://amphon.co.th'+route,'id="guide-line95"','id="plain102"','id="origin102"','AM06-','https://line.me/R/oaMessage/%40webuy/','https://line.me/ti/p/~@webuy','navigator.globalPrivacyControl']) assert(t.includes(hint),hint);
+            console.log('PASS',route,'d9eb4326d2ec8877e9acacf65948896c09e50ad5');
+          }finally{s.close()}
+          JS
