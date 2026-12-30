@@ -25,7 +25,8 @@ for(const {slug,category} of fixtures){
  chk(new RegExp('^slug: "'+slug+'"$','m').test(front?.[1]||''),'slug changed');
  chk(new RegExp('^mainKeyword: "'+slug+'"$','m').test(front?.[1]||''),'primary keyword changed');
  chk(/^draft: false$/m.test(front?.[1]||''),'draft/index intent changed');
- chk(/^updated: "2026-11-18"$/m.test(front?.[1]||''),'updated date missing');
+ const expectedUpdate=slug==='รับซื้อทีวี'?'2026-12-30':'2026-11-18';
+ chk((front?.[1]||'').split(/\r?\n/).includes('updated: "'+expectedUpdate+'"'),'unexpected update date');
  for(const fact of ['บริษัท อำพล เทรดดิ้ง จำกัด','740/8','อุบลราชธานี','09:00–19:00','LINE @webuy','24 ชั่วโมง','เจ้าหน้าที่ตอบตามคิว'])
   chk(raw.includes(fact),'missing verified store truth: '+fact);
  for(const fact of category)chk(raw.includes(fact),'missing product-specific guidance: '+fact);
