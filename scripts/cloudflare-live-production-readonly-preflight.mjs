@@ -65,9 +65,10 @@ try{
    const r=await request(route);
    add('legacy redirect '+route,r,[301,308].includes(r.status)&&Boolean(r.location),false,'check Location/Status live');
  }
- const api=await request('/api/google-reviews');
- add('/api/google-reviews safe response',api,[200,304,401,403,404,429,503].includes(api.status),
-   false,'report status only; never read API secrets or assert reviews exist');
+ // A public read can trigger a billable upstream Places request. Keep this
+ // automatic preflight strictly no-Places; live API acceptance is separate.
+ report.livePlacesApi={status:'NOT_RUN',requests:0,reason:'Cost-sensitive upstream API excluded from automatic preflight'};
+ report.advisories.push('Live Places API NOT_RUN; no live health or billing attestation');
  // This read is diagnostic, not proof that a certificate pack belongs to a given Worker version.
  try{
    const cert=await new Promise((resolve,reject)=>{
@@ -84,6 +85,7 @@ finally{
  fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n');
  console.log('AMPHON_LIVE_READONLY_PREFLIGHT '+JSON.stringify({checkedAt:report.checkedAt,
    pass:report.criticalFailures.length===0,checks:report.checks.length,
-   failed:report.criticalFailures,advisories:report.advisories,tls:report.tls}));
+   failed:report.criticalFailures,advisories:report.advisories,tls:report.tls,
+   livePlacesApi:report.livePlacesApi?.status||'NOT_RUN'}));
  if(report.criticalFailures.length)process.exitCode=1;
 }

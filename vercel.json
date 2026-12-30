@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "draft/seo-three-money-pages-20261203": false
+    }
+  },
   "buildCommand": "npm run build",
   "framework": "astro",
   "redirects": [

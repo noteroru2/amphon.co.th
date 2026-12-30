@@ -139,18 +139,22 @@ const sitemapFiles = walkFiles(distDir).filter(
 
 let distSitemapStatus = 'MISSING';
 if (sitemapFiles.length === 0) {
-  notes.push('LOCAL_SITEMAP_XML=BLOCKED_BY_F08_OR_MISSING');
+  issues.push('built sitemap XML is required; run the build before this release gate');
   distSitemapStatus = 'BLOCKED_BY_F08_OR_MISSING';
 } else {
   distSitemapStatus = 'PRESENT';
   const locs = [];
   for (const file of sitemapFiles) {
     const xml = readText(file);
+    if (/<sitemapindex\b/i.test(xml)) continue;
     for (const match of xml.matchAll(/<loc>([^<]+)<\/loc>/giu)) {
       locs.push(normalizePathname(match[1]));
     }
   }
   notes.push(`dist_sitemap_url_count=${locs.length}`);
+  const actual = new Set(locs);
+  for (const expected of uniqueSim) if (!actual.has(expected)) issues.push(`eligible built URL missing from sitemap: ${expected}`);
+  for (const actualPath of actual) if (!uniqueSim.has(actualPath)) issues.push(`ineligible URL present in sitemap: ${actualPath}`);
 
   for (const pathname of SITEMAP_REQUIRED_INCLUSIONS) {
     if (!locs.includes(pathname)) {

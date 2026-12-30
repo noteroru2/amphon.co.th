@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { parse as parseYaml } from 'yaml';
 import { pathToFileURL } from 'node:url';
 import {
   buildTrustworthyLastmodMap,
@@ -140,12 +141,32 @@ test('date-only integration removes generated midnight timestamps', () => {
 });
 
 test('repository content produces a trustworthy map without editing frontmatter', () => {
-  const { lastmodByPath, collectionCounts } = buildTrustworthyLastmodMap();
-  assert.equal(lastmodByPath.size, 1257);
-  assert.deepEqual(collectionCounts, {
-    areas: { files: 32, included: 32 },
-    blog: { files: 50, included: 50 },
-    serviceAreas: { files: 1020, included: 1020 },
-    services: { files: 156, included: 155 },
-  });
+  const { lastmodByPath, collectionCounts, sourcesByPath } = buildTrustworthyLastmodMap();
+  // Independently parse the current source corpus with YAML, rather than freezing
+  // a July inventory count. Missing/duplicate paths and incorrect dates still fail.
+  const expected = new Map();
+  const counts = {};
+  for (const [collection, prefix] of Object.entries({areas:'/พื้นที่ให้บริการ',blog:'/blog',serviceAreas:'/รับซื้อ',services:'/บริการ'})) {
+    const root = path.join(process.cwd(), 'src/content', collection);
+    const files = fs.readdirSync(root, {recursive:true}).filter(p => /\.(md|mdx)$/.test(p));
+    let included = 0;
+    assert.ok(files.length > 0, `empty collection ${collection}`);
+    for (const file of files) {
+      const bytes = fs.readFileSync(path.join(root,file));
+      const match = bytes.toString('utf8').match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/);
+      assert.ok(match, `missing frontmatter ${file}`);
+      const data = parseYaml(match[1]);
+      if (data.draft) continue;
+      const date = resolveTrustworthyLastmod({date:data.date, updated:data.updated});
+      if (!date) continue;
+      const url = `${prefix}/${data.slug}`;
+      assert.ok(!expected.has(url), `duplicate source URL ${url}`);
+      expected.set(url,date); included++;
+      assert.equal(sourcesByPath.get(url),`${collection}/${file.replaceAll('\\','/')}`);
+      assert.deepEqual(fs.readFileSync(path.join(root,file)),bytes,'source bytes changed');
+    }
+    counts[collection]={files:files.length,included};
+  }
+  assert.deepEqual(collectionCounts,counts);
+  assert.deepEqual(lastmodByPath,expected);
 });
